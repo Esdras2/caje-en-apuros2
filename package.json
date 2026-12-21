@@ -1,0 +1,22 @@
+{
+  "name": "cafe-en-apuros",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Minijuego casual de cafetería (un solo archivo HTML) con ranking en línea opcional.",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test",
+    "dev": "node scripts/dev.js",
+    "migrate": "node scripts/migrate.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

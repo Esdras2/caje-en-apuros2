@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Material privado de trabajo con Claude (no versionar)
+claude-local/
+CLAUDE.local.md
+
+# Planificación privada: iteraciones, especificaciones y casos de uso (no versionar)
+iteraciones-local/
+
+# Guías privadas de despliegue (no versionar)
+despliegue-local/
+
+# Despliegue y secretos
+.env*
+!.env.example
+.vercel

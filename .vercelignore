@@ -1,0 +1,11 @@
+# Lo que no debe publicarse (con preset "Other" se sirve toda la raíz)
+/tests
+/docs
+/db
+/scripts
+/.github
+/claude-local
+/iteraciones-local
+/despliegue-local
+*.md
+.env*

@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Café en Apuros</title>
+<meta name="theme-color" content="#a94a3b">
+<style>
+:root{--ink:#2b1710;--cream:#fff3d6;--paper:#fffaf0;--brick:#a94a3b;--brickd:#7a2d23;--brickdd:#561d16;--teal:#1b565e;--teal2:#2c7f8a;--blue:#2f6fed;--green:#1fb85a;--red:#e5372d;--gold:#ffd24a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:linear-gradient(#b95443,#983d2f);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);overflow:hidden}
+button{font-family:inherit;color:inherit}
+#app{--hudH:clamp(46px,7.4dvh,58px);--shelfH:clamp(84px,14.5dvh,112px);position:relative;max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px;gap:8px}
+#hud{display:flex;gap:6px;align-items:stretch;height:var(--hudH);flex:0 0 auto}
+.chip{flex:1;min-width:0;background:var(--brickdd);color:var(--cream);border:3px solid var(--ink);border-radius:12px;padding:2px;font-weight:900;font-size:21px;line-height:1.05;text-align:center;box-shadow:0 3px 0 var(--ink);white-space:nowrap;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.chip small{display:block;font-size:11px;font-weight:800;color:#ffcf9a;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.chip.low{animation:warn .6s steps(2) infinite;background:#d62d20}
+@keyframes warn{50%{background:var(--brickdd)}}
+#pauseBtn{flex:0 0 54px;border:3px solid var(--ink);border-radius:12px;background:var(--gold);font-weight:900;font-size:24px;letter-spacing:-2px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+
+/* pedidos: papelitos grandes colgados de un riel; los dibujos de ingredientes mandan, el nombre acompaña */
+#tickets{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;padding:13px 2px 0;flex:0 0 auto;align-items:stretch}
+#tickets::before{content:"";position:absolute;left:-2px;right:-2px;top:5px;height:9px;background:linear-gradient(#e9dcd2,#b9a294);border:2px solid var(--ink);border-radius:5px}
+#tickets[data-cols="3"]{--per:3;--ti:clamp(28px,8.4vw,33px)}
+#tickets[data-cols="4"],#tickets[data-cols="5"]{--per:2;--ti:clamp(28px,8.8vw,34px)}
+.ticket{position:relative;height:100%;background:var(--paper);border:3px solid var(--ink);border-radius:5px 5px 10px 10px;padding:10px 3px 6px;box-shadow:0 3px 0 rgba(43,23,16,.55);display:flex;flex-direction:column;align-items:center;gap:3px}
+.ticket.new{animation:pop .28s ease-out}
+.tslot{position:relative;height:calc(var(--ti,33px) + 44px)}
+.tslot::before{content:"";position:absolute;inset:0;border:3px dashed rgba(255,235,210,.22);border-radius:6px 6px 10px 10px}
+.tslot.occ::before{display:none}
+.tslot.closed::before{border-color:rgba(255,235,210,.08)}
+.ticket::before{content:"";position:absolute;top:-12px;left:50%;width:24px;height:12px;margin-left:-12px;background:#e4572e;border:3px solid var(--ink);border-radius:4px}
+.ticket b{font-size:clamp(12px,3.9vw,15px);line-height:1;font-weight:900;white-space:nowrap}
+.ics{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:calc(var(--per,2) * (var(--ti,34px) + 2px))}
+.ics .ico{width:var(--ti,34px);height:var(--ti,34px);display:block}
+.ticket.prep{border-color:var(--blue);box-shadow:0 3px 0 var(--blue)}
+.ticket.prep b,.ticket.prep .ics{opacity:.4}
+.by{position:absolute;top:-14px;right:-9px;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;border:3px solid var(--ink);font-size:17px;font-weight:900;display:none;align-items:center;justify-content:center;z-index:3}
+.ticket.prep .by{display:flex}
+@keyframes pop{from{transform:scale(.6) translateY(-10px);opacity:0}to{opacity:1}}
+
+/* maquina de cafe: panel verde-azulado; cada estacion = boton redondo arriba + taza grande abajo */
+#machineWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#machine{width:fit-content;max-width:100%;background:linear-gradient(var(--teal2),var(--teal));border:4px solid var(--ink);border-radius:22px;padding:18px 10px 12px;box-shadow:0 5px 0 var(--ink);position:relative}
+#stations{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}
+.station{flex:0 0 var(--sw,100px);width:var(--sw,100px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;border-radius:16px;transition:background .1s}
+.station.off{opacity:.28;filter:grayscale(1);pointer-events:none}
+.station.off .num,.station.off .mini{display:none}
+.station.wake{animation:wake .7s ease-out}
+@keyframes wake{from{opacity:.28;transform:scale(.92)}60%{transform:scale(1.04)}to{opacity:1;transform:none}}
+.station.sel{background:rgba(255,210,74,.26);box-shadow:0 0 0 4px var(--gold)}
+.num{position:absolute;top:-8px;left:calc((var(--sw,100px) - var(--d,64px)) / 2 - 14px);width:28px;height:28px;border-radius:50%;background:var(--cream);border:3px solid var(--ink);font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2}
+.mbtn{width:var(--d,64px);height:var(--d,64px);flex:0 0 var(--d,64px);border-radius:50%;border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:#fff;font-weight:900;font-size:calc(var(--d,64px) * .24);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.4);box-shadow:0 4px 0 var(--ink);background:var(--blue)}
+.mbtn .dic{width:58%;height:58%;display:block}
+.mbtn .t{display:none}
+.mbtn[data-s="idle"] .t,.mbtn[data-s="ready"] .t,.mbtn[data-s="spilled"] .t{display:block}
+.mbtn[data-s="idle"] .dic,.mbtn[data-s="ready"] .dic,.mbtn[data-s="spilled"] .dic{display:none}
+.mbtn[data-s="ready"]{font-size:calc(var(--d,64px) * .32)}
+.mbtn[data-s="disabled"]{background:#244a50;color:#6f9a9f;text-shadow:none}
+.mbtn[data-s="brewing"]{background:conic-gradient(#8fc0ff var(--p,0%),#1d3e9a 0)}
+.mbtn[data-s="ready"]{background:var(--green);animation:throb .4s ease-in-out infinite alternate}
+.mbtn[data-s="spilled"]{background:var(--red)}
+@keyframes throb{to{transform:scale(1.08)}}
+.ssvg{width:100%;aspect-ratio:100/90;display:block;overflow:visible;cursor:pointer}
+.mini{position:absolute;right:calc((var(--sw,100px) - var(--d,64px)) / 2 - 25px);top:-17px;width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);background:#dfe6ec;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 var(--ink);cursor:pointer;z-index:2}
+.mini .tic{width:23px;height:23px;display:block}
+.mini:active{transform:translateY(2px);box-shadow:none}
+.mini.off{opacity:0;pointer-events:none}
+.xmark{position:absolute;left:50%;top:58%;width:72px;height:72px;margin:-36px 0 0 -36px;pointer-events:none;opacity:0}
+.xmark.show{animation:xs .75s ease-out}
+@keyframes xs{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.cupg.shake{animation:shake .4s}
+.cupg.bounce{animation:bounce .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes bounce{40%{transform:translateY(-8px)}}
+.float{position:absolute;left:50%;top:50%;font-weight:900;font-size:28px;color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:0 3px 0 var(--ink);pointer-events:none;animation:fl .95s ease-out forwards;white-space:nowrap;z-index:3}
+@keyframes fl{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-80px);opacity:0}}
+.float.perfect{color:#ffd54a;font-size:30px}.float.late{color:#ffb3a7;font-size:24px}
+.float.streak{top:18%;color:#9ff0b0;font-size:22px}
+
+/* frascos grandes de vidrio con el dibujo del ingrediente */
+#shelf{flex:0 0 auto;height:var(--shelfH);display:flex;gap:8px;align-items:stretch;padding-top:14px}
+.jar{flex:1;min-width:0;position:relative;border:4px solid var(--ink);border-radius:14px 14px 22px 22px;background:linear-gradient(#5fc3ce,#2c8693);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;box-shadow:0 5px 0 var(--ink);padding:0 2px 4px}
+.jar::before{content:"";position:absolute;top:-15px;left:16%;right:16%;height:13px;background:#d9c7a0;border:4px solid var(--ink);border-radius:7px 7px 2px 2px}
+.jar .jic{width:calc(var(--shelfH) * .46);height:calc(var(--shelfH) * .46);display:block}
+.jar .nm{background:var(--cream);border:3px solid var(--ink);border-radius:9px;padding:0 8px;font-size:clamp(13px,4.2vw,16px);line-height:1.25;font-weight:900;white-space:nowrap}
+.jar:active,.jar.tap{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.jar.off{filter:grayscale(.8);opacity:.6}
+
+#overlay{position:absolute;inset:0;background:rgba(43,23,16,.62);display:none;align-items:center;justify-content:center;padding:12px;z-index:10}
+#overlay.show{display:flex}
+.card{background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:18px 16px 16px;box-shadow:0 6px 0 var(--ink);text-align:center;width:100%;max-width:400px;max-height:96%;overflow:auto}
+.card h1{margin:0 0 8px;font-size:30px;line-height:1.1}.card p{margin:8px 0;font-size:18px;line-height:1.35}
+.card .rows{text-align:left;margin:10px 0;font-weight:700;font-size:18px}.card .rows div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:2px dashed rgba(43,23,16,.25)}
+.big{margin-top:10px;width:100%;padding:14px;border:4px solid var(--ink);border-radius:14px;background:var(--green);color:#fff;font-size:26px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.3);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.legend{display:flex;gap:6px;justify-content:center;margin:10px 0;font-size:17px;font-weight:900}
+.legend span{border:3px solid var(--ink);border-radius:12px;padding:5px 11px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.opt{margin-top:8px;width:100%;padding:12px;border:3px solid var(--ink);border-radius:12px;background:#fff;font-weight:800;font-size:17px;cursor:pointer}
+#dbg{position:absolute;left:6px;bottom:6px;z-index:20;background:rgba(255,255,255,.92);border:2px solid var(--ink);border-radius:8px;padding:6px;font-size:11px;display:none}
+#dbg label{display:block}#dbg input{width:58px}
+body.dev::after{content:'DEV';position:fixed;left:8px;bottom:4px;font:800 10px system-ui;letter-spacing:1px;color:#fff;opacity:.7;z-index:20;pointer-events:none}
+.devbox{margin-top:10px;border:3px dashed var(--ink);border-radius:12px;padding:8px;background:#fff8e6;text-align:left}
+.devhead{font-weight:800;font-size:13px;margin-bottom:4px}
+.devbox textarea{width:100%;box-sizing:border-box;height:90px;font:11px/1.25 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--ink);border-radius:8px;padding:6px;resize:none;background:#fff;color:#222}
+.devbtns{display:flex;gap:6px}.devbtns .opt{margin-top:6px;font-size:13px;padding:7px 4px}
+.best{margin:8px 0 2px;font-weight:800;font-size:16px;color:#8f2f16}
+.rec{color:#c2410c;font-weight:900}
+textarea{-webkit-user-select:text;user-select:text}
+.map{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 4px}
+.lv{position:relative;width:30%;min-height:74px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;cursor:pointer;font-weight:900}
+.lv b{font-size:24px;line-height:1}.lv small{font-size:12px;font-weight:800}
+.lv.cur{background:#ffefb5;border-width:4px}
+.lv:disabled{opacity:.45;cursor:default;box-shadow:none}
+.lv .cp{position:absolute;top:2px;right:6px;font-size:13px}
+.stars{color:#e8a200;letter-spacing:2px;font-size:19px;line-height:1.1}
+.stars i{font-style:normal;color:#d5c9b4}
+.stars.lg{font-size:40px;margin:2px 0}
+.hint{font-size:13px!important;opacity:.75}
+.backup input[type=file]{width:100%;margin-top:6px;font-size:14px}
+/* en línea */
+.field{display:block;width:100%;margin-top:8px;padding:10px;font-family:inherit;font-weight:800;font-size:18px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.sw{height:46px;border:3px solid var(--ink);border-radius:12px;color:#fff;font-size:24px;font-weight:900;text-shadow:0 0 4px #000;cursor:pointer}
+.sw[aria-pressed="true"]{outline:5px solid var(--ink);outline-offset:1px}
+.sw[aria-pressed="true"]::after{content:'✔'}
+.dot{display:inline-block;flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);vertical-align:-4px}
+.toplist{margin:10px 0;text-align:left;font-weight:800;font-size:17px}
+.toplist div{display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:2px dashed rgba(43,23,16,.25)}
+.toplist .pos{width:34px}.toplist .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.toplist .me{background:#ffefb5}
+.net{font-weight:800;min-height:1.3em}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-bean" viewBox="0 0 40 40">
+      <ellipse cx="20" cy="20" rx="11.5" ry="15.5" transform="rotate(35 20 20)" fill="#6b3a1f" stroke="#2b1710" stroke-width="2.6"/>
+      <path d="M13.5 11.5 C21 17.5 19 22.5 26.5 28.5" fill="none" stroke="#e8b878" stroke-width="2.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-milk" viewBox="0 0 40 40">
+      <path d="M11.5 14.5 L20 5.5 L28.5 14.5 L28.5 33.5 Q28.5 36 26 36 L14 36 Q11.5 36 11.5 33.5 Z" fill="#fff" stroke="#16365e" stroke-width="2.6" stroke-linejoin="round"/>
+      <rect x="12.8" y="18" width="14.4" height="10" fill="#3f9bea"/>
+      <path d="M20 19.4 c-2.1 2.6 -3.3 3.7 -3.3 5.2 a3.3 3.3 0 0 0 6.6 0 c0 -1.5 -1.2 -2.6 -3.3 -5.2z" fill="#fff"/>
+    </symbol>
+    <symbol id="i-choc" viewBox="0 0 40 40">
+      <g transform="rotate(-16 20 20)">
+        <rect x="7.5" y="8.5" width="25" height="23" rx="3.5" fill="#8a4326" stroke="#2b1710" stroke-width="2.6"/>
+        <path d="M15.8 8.5 V31.5 M24.2 8.5 V31.5 M7.5 20 H32.5" stroke="#4d2413" stroke-width="2.2"/>
+        <path d="M10.2 12.6 H13.4 M18.6 12.6 H21.8 M27 12.6 H29.8" stroke="#d58a60" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <symbol id="i-cup" viewBox="0 0 40 40">
+      <path d="M7 17 H28 V28 Q28 33.5 22.5 33.5 H12.5 Q7 33.5 7 28 Z" fill="currentColor"/>
+      <path d="M28 19.5 H31 Q35 19.5 35 23 Q35 27 28 27" fill="none" stroke="currentColor" stroke-width="3"/>
+      <path d="M13 13 q-2.4 -3 0 -6 M19 13 q-2.4 -3 0 -6 M25 13 q-2.4 -3 0 -6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 40 40">
+      <path d="M8 12 H32 M15.5 12 V7.5 H24.5 V12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10.5 13 L12.5 33.5 H27.5 L29.5 13 Z" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+<div id="app">
+  <div id="hud">
+    <div class="chip"><small>Nivel</small><span id="lvl">1/5</span></div>
+    <div class="chip"><small>Tiempo</small><span id="time">2:00</span></div>
+    <div class="chip"><small>Cafés</small><span id="prog">0/10</span></div>
+    <div class="chip"><small>Puntos</small><span id="score">0</span></div>
+    <button id="pauseBtn" aria-label="Pausa">II</button>
+  </div>
+  <div id="stage">
+    <div id="tickets" data-cols="3"></div>
+    <div id="machineWrap"><div id="machine"><div id="stations"></div></div></div>
+  </div>
+  <div id="shelf"></div>
+  <div id="overlay"></div>
+  <div id="dbg"></div>
+</div>
+
+<script>
+//#CORE-START
+const CONFIG = {
+  ingredients: {
+    bean: { name: 'Granos',    emoji: '🫘', color: '#7a4a2a' },
+    milk: { name: 'Leche',     emoji: '🥛', color: '#f4ead8' },
+    choc: { name: 'Chocolate', emoji: '🍫', color: '#2e1a12' }
+  },
+  drinks: {
+    espresso: { name: 'Espresso', recipe: { bean: 2 },                    color: '#4a2c1a' },
+    latte:    { name: 'Latte',    recipe: { bean: 1, milk: 2 },           color: '#c9996b' },
+    mocha:    { name: 'Moka',     recipe: { bean: 1, milk: 1, choc: 1 },  color: '#6b3e26' }
+  },
+  // Niveles 1 a 5 (valores por calibrar). Cada nivel dura 2 min nuevos.
+  // Crece: cafés requeridos, tazas en paralelo y se acorta la ventana para detener (tWindow).
+  // tFill: llenado hasta el nivel ideal (botón verde). tWindow: del nivel ideal al rebose.
+  levels: [
+    { id: 1, required: 30, stations: 3, tWindow: 3000, mix: { espresso: 5, latte: 3, mocha: 2 } },
+    { id: 2, required: 38, stations: 4, tWindow: 2600, mix: { espresso: 4, latte: 3, mocha: 3 } },
+    { id: 3, required: 41, stations: 4, tWindow: 2200, mix: { espresso: 3, latte: 3.5, mocha: 3.5 } },
+    { id: 4, required: 45, stations: 5, tWindow: 1900, mix: { espresso: 2, latte: 4, mocha: 4 } },
+    { id: 5, required: 51, stations: 5, tWindow: 1600, mix: { espresso: 1, latte: 4.5, mocha: 4.5 } }
+  ].map(l => Object.assign({ time: 120000, tFill: 4000, maxUnits: 4, drinks: ['espresso', 'latte', 'mocha'] }, l, { visible: l.stations + 1 })),
+  scoring: { perCup: 1000, bonusPerSec: 20, streakMs: 350, goodMs: 700, streakStep: 25, streakCap: 8 },
+  // Versión de las reglas: súbela SOLO si cambian niveles o puntuación (cada ruleset tiene sus propios récords).
+  ruleset: 'r1',
+  stars: { two: 750, three: 850 },   // promedio de puntos por taza
+  checkpoints: [0, 3]                // índices de nivel: L1 y L4
+};
+
+const Core = (() => {
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const isSubset = (a, b) => Object.keys(a).every(k => (a[k] || 0) <= (b[k] || 0));
+  const same = (a, b) => isSubset(a, b) && isSubset(b, a);
+  const total = a => Object.values(a).reduce((s, v) => s + v, 0);
+  const newCup = () => ({ contents: {}, status: 'empty', t: 0, order: null, drink: null });
+
+  // Estados de cada taza: empty > building > brewing (llenando) > ready (nivel ideal, sigue llenando) > spilled
+  // Los tickets NO se mueven mientras se prepara: solo se "reservan" (t.by = índice de taza) y se completan al entregar.
+  function create(level, seed, cfg) {
+    level = level || CONFIG.level1; cfg = cfg || CONFIG; seed = seed == null ? 1 : seed;
+    const rnd = mulberry32(seed);
+    const s = {
+      level, seed, phase: 'ready', paused: false,
+      t_left: level.time, served: 0, score: 0, bonus: 0, streak: 0, bestStreak: 0, streakBonus: 0, spills: 0,
+      generated: 0, nextId: 1, queue: [],
+      cups: Array.from({ length: level.stations }, newCup)
+    };
+    const newTicket = () => {
+      // mix: pesos por bebida (si no hay, todas igual de probables). Siempre consume un solo rnd().
+      let d, r = rnd();
+      if (level.mix) { const tot = level.drinks.reduce((a, k) => a + (level.mix[k] || 0), 0); let acc = 0; r *= tot; d = level.drinks[level.drinks.length - 1]; for (const k of level.drinks) { acc += level.mix[k] || 0; if (r < acc) { d = k; break; } } }
+      else d = level.drinks[Math.floor(r * level.drinks.length)];
+      return { id: s.nextId++, drink: d, recipe: Object.assign({}, cfg.drinks[d].recipe), by: null };
+    };
+    const refill = () => {
+      while (s.queue.length < level.visible && s.generated < level.required) { s.queue.push(newTicket()); s.generated++; }
+    };
+    const release = c => {
+      if (c.order != null) { const t = s.queue.find(x => x.id === c.order); if (t) t.by = null; c.order = null; }
+    };
+    const live = () => s.phase === 'playing' && !s.paused;
+    refill();
+
+    return {
+      state: s, cfg,
+      start() { if (s.phase === 'ready') s.phase = 'playing'; return []; },
+      addIngredient(i, id) {
+        const ev = [], c = s.cups[i];
+        if (!c || !live() || !cfg.ingredients[id]) return ev;
+        if (c.status !== 'empty' && c.status !== 'building') return ev;
+        if (total(c.contents) >= level.maxUnits) { ev.push({ type: 'cup_full', i }); return ev; }
+        c.contents[id] = (c.contents[id] || 0) + 1;
+        c.status = 'building';
+        ev.push({ type: 'added', i, id });
+        return ev;
+      },
+      // Botón azul: valida contra un ticket libre con la misma receta y empieza a llenar.
+      startBrew(i) {
+        const ev = [], c = s.cups[i];
+        if (!c || !live() || c.status !== 'building') return ev;
+        const t = s.queue.find(x => x.by == null && same(c.contents, x.recipe));
+        if (!t) { ev.push({ type: 'bad_match', i }); return ev; }
+        t.by = i; c.order = t.id; c.drink = t.drink; c.status = 'brewing'; c.t = 0;
+        ev.push({ type: 'brew_started', i, ticket: t.id });
+        return ev;
+      },
+      // Botón verde: detiene el llenado y entrega la bebida. Completa el ticket reservado.
+      serve(i) {
+        const ev = [], c = s.cups[i];
+        if (!c || !live() || c.status !== 'ready') return ev;
+        const err = c.t;
+        const points = Math.round(cfg.scoring.perCup * Math.max(0, 1 - err / level.tWindow));
+        const k = s.queue.findIndex(x => x.id === c.order);
+        if (k >= 0) s.queue.splice(k, 1);
+        // Racha: entregas seguidas con error <= streakMs (absoluto, igual en todos los niveles); desde la 2.ª suman streakStep por cada una (tope streakCap).
+        if (err <= cfg.scoring.streakMs) s.streak++; else s.streak = 0;
+        if (s.streak > s.bestStreak) s.bestStreak = s.streak;
+        const sb = Math.min(Math.max(s.streak - 1, 0), cfg.scoring.streakCap) * cfg.scoring.streakStep;
+        s.served++; s.score += points + sb; s.streakBonus += sb;
+        ev.push({ type: 'served', i, points, streak: s.streak, streak_bonus: sb, error_ms: err, drink: c.drink });
+        s.cups[i] = newCup();
+        refill();
+        if (s.served >= level.required) {
+          s.bonus = cfg.scoring.bonusPerSec * Math.floor(s.t_left / 1000);
+          s.score += s.bonus; s.phase = 'won';
+          ev.push({ type: 'level_won', bonus: s.bonus });
+        }
+        return ev;
+      },
+      trash(i) {
+        const ev = [], c = s.cups[i];
+        if (!c || !live() || c.status === 'empty') return ev;
+        release(c);
+        ev.push({ type: 'trashed', i, wasSpilled: c.status === 'spilled' });
+        s.cups[i] = newCup();
+        return ev;
+      },
+      pause() { if (s.phase === 'playing') s.paused = true; },
+      resume() { s.paused = false; },
+      tick(dt) {
+        const ev = [];
+        if (!live()) return ev;
+        s.t_left -= dt;
+        s.cups.forEach((c, i) => {
+          if (c.status === 'brewing') {
+            c.t += dt;
+            if (c.t >= level.tFill) { c.t -= level.tFill; c.status = 'ready'; ev.push({ type: 'coffee_ready', i }); }
+          } else if (c.status === 'ready') {
+            c.t += dt;
+          }
+          // Si no se detiene a tiempo, rebosa y el ticket queda libre otra vez.
+          if (c.status === 'ready' && c.t >= level.tWindow) {
+            c.status = 'spilled'; s.streak = 0; s.spills++; release(c); ev.push({ type: 'spilled', i });
+          }
+        });
+        if (s.t_left <= 0) { s.t_left = 0; s.phase = 'lost'; ev.push({ type: 'level_lost' }); }
+        return ev;
+      }
+    };
+  }
+  return { create, mulberry32, isSubset, same, total };
+})();
+CONFIG.level1 = CONFIG.levels[0];
+
+// Progreso guardado: estrellas, checkpoints, partida, migración y combinación. Sin DOM ni localStorage.
+const Progress = (() => {
+  const SCHEMA = 1, LOG_MAX = 40;
+  const NLEV = CONFIG.levels.length;
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const num = (v, max) => Number.isFinite(v) && v > 0 ? Math.min(v, max == null ? Number.MAX_SAFE_INTEGER : max) : 0;
+  const int = (v, max) => Math.floor(num(v, max));
+  const emptyRun = () => ({ levelIdx: 0, carry: 0, cpCarry: 0 });
+  const emptyRules = () => ({ levels: {}, bestRun: { score: 0, lvl: 0 }, bestStreak: 0 });
+  const empty = () => ({
+    schemaVersion: SCHEMA, unlocked: 1, rulesets: {}, run: emptyRun(),
+    settings: { sound: true, dev: false, seenHow: false, updatedAt: 0 },
+    session: null, queue: [], log: []
+  });
+  function rules(save, id) { return save.rulesets[id] || (save.rulesets[id] = emptyRules()); }
+
+  function stars(state) {
+    if (state.phase !== 'won' || !state.served) return 0;
+    const av = (state.score - state.bonus - state.streakBonus) / state.served;
+    if (av >= CONFIG.stars.three && !state.spills) return 3;
+    return av >= CONFIG.stars.two ? 2 : 1;
+  }
+  const checkpointFor = i => CONFIG.checkpoints.reduce((m, c) => c <= i && c > m ? c : m, 0);
+
+  // Partida (campaña) tras terminar un nivel. Al perder se vuelve al checkpoint con los puntos que se tenían al llegar.
+  function nextRun(run, won, levelScore) {
+    if (won) {
+      const next = run.levelIdx + 1;
+      if (next >= NLEV) return emptyRun();
+      const carry = run.carry + levelScore;
+      return { levelIdx: next, carry, cpCarry: CONFIG.checkpoints.includes(next) ? carry : run.cpCarry };
+    }
+    const cp = checkpointFor(run.levelIdx), pts = cp ? run.cpCarry : 0;
+    return { levelIdx: cp, carry: pts, cpCarry: pts };
+  }
+
+  // Resultado de un nivel. Solo las victorias cuentan para mejor puntaje, estrellas y desbloqueo.
+  function record(save, r) {
+    const rs = rules(save, r.ruleset);
+    rs.bestStreak = Math.max(rs.bestStreak, r.streak || 0);
+    const prev = rs.levels[r.level], prevBest = prev ? prev.best : 0;
+    if (!r.won) return { prevBest };
+    const e = rs.levels[r.level] = prev || { best: 0, stars: 0, spills: 0, passed: false };
+    if (!e.passed || r.score > e.best) { e.best = Math.max(e.best, r.score); e.spills = r.spills; }
+    e.passed = true; e.stars = Math.max(e.stars, r.stars);
+    save.unlocked = Math.max(save.unlocked, Math.min(NLEV, r.level + 1));
+    return { prevBest };
+  }
+  // Mejor partida acumulada. Devuelve true si supera un récord previo.
+  function recordRun(save, ruleset, score, lvl) {
+    const b = rules(save, ruleset).bestRun, isRecord = b.score > 0 && score > b.score;
+    b.score = Math.max(b.score, score); b.lvl = Math.max(b.lvl, lvl);
+    return isRecord;
+  }
+
+  // Normaliza cualquier objeto (guardado o importado) a una estructura válida.
+  function clean(raw) {
+    raw = obj(raw);
+    const out = empty(), set = obj(raw.settings), run = obj(raw.run);
+    out.unlocked = Math.max(1, int(raw.unlocked, NLEV));
+    Object.keys(obj(raw.rulesets)).filter(k => /^r\d+$/.test(k)).forEach(k => {
+      const src = obj(raw.rulesets[k]), rs = rules(out, k), br = obj(src.bestRun);
+      for (let l = 1; l <= NLEV; l++) {
+        const e = obj(src.levels)[l];
+        if (e) rs.levels[l] = { best: num(e.best), stars: int(e.stars, 3), spills: int(e.spills), passed: !!e.passed };
+      }
+      rs.bestRun = { score: num(br.score), lvl: int(br.lvl, NLEV) };
+      rs.bestStreak = int(src.bestStreak);
+    });
+    const idx = int(run.levelIdx, out.unlocked - 1);
+    out.run = { levelIdx: idx, carry: idx ? num(run.carry) : 0, cpCarry: idx ? num(run.cpCarry) : 0 };
+    out.settings = { sound: set.sound !== false, dev: !!set.dev, seenHow: !!set.seenHow, updatedAt: num(set.updatedAt) };
+    out.session = raw.session || null;
+    out.queue = Array.isArray(raw.queue) ? raw.queue : [];
+    out.log = Array.isArray(raw.log) ? raw.log.filter(x => x && typeof x === 'object' && Array.isArray(x.cups)).slice(-LOG_MAX) : [];
+    return out;
+  }
+
+  // saved: objeto `cea_v1` ya parseado (o null). legacy: claves de v0.6 {best, log, dev}.
+  // Devuelve null si el guardado es de una versión más nueva (no se debe sobrescribir).
+  function migrate(saved, legacy) {
+    if (saved) return saved.schemaVersion > SCHEMA ? null : clean(saved);
+    const L = obj(legacy), best = obj(L.best), done = int(best.lvl, NLEV), score = num(best.score);
+    const out = empty();
+    out.unlocked = Math.max(1, Math.min(NLEV, done + 1));
+    if (done || score) {
+      const rs = rules(out, CONFIG.ruleset);
+      for (let l = 1; l <= done; l++) rs.levels[l] = { best: 0, stars: 1, spills: 0, passed: true };
+      rs.bestRun = { score, lvl: done };
+      out.settings.seenHow = true;
+    }
+    out.settings.dev = L.dev === '1';
+    out.log = L.log;
+    return clean(out);
+  }
+
+  // Combina dos guardados sin perder progreso. `a` es el actual; `b` el importado (o el de la nube).
+  function merge(a, b) {
+    const out = clean(a), other = clean(b);
+    out.unlocked = Math.max(out.unlocked, other.unlocked);
+    Object.keys(other.rulesets).forEach(k => {
+      const src = other.rulesets[k], rs = rules(out, k);
+      Object.keys(src.levels).forEach(l => {
+        const x = rs.levels[l], y = src.levels[l];
+        rs.levels[l] = !x ? y : {
+          best: Math.max(x.best, y.best), stars: Math.max(x.stars, y.stars),
+          spills: y.best > x.best ? y.spills : x.spills, passed: x.passed || y.passed
+        };
+      });
+      rs.bestRun = { score: Math.max(rs.bestRun.score, src.bestRun.score), lvl: Math.max(rs.bestRun.lvl, src.bestRun.lvl) };
+      rs.bestStreak = Math.max(rs.bestStreak, src.bestStreak);
+    });
+    const p = out.run, q = other.run;   // se queda la partida más avanzada
+    if (q.levelIdx > p.levelIdx || (q.levelIdx === p.levelIdx && q.carry > p.carry)) out.run = q;
+    const seen = out.settings.seenHow || other.settings.seenHow;
+    if (other.settings.updatedAt > out.settings.updatedAt) out.settings = other.settings;
+    out.settings.seenHow = seen;
+    const byKey = new Map();
+    other.log.concat(out.log).forEach(r => byKey.set([r.sid, r.n, r.at].join('|'), r));
+    out.log = Array.from(byKey.values()).sort((x, y) => String(x.at).localeCompare(String(y.at))).slice(-LOG_MAX);
+    return out;
+  }
+
+  // El respaldo nunca lleva la sesión.
+  const exportData = save => Object.assign({}, save, { session: null, queue: [] });
+  function parseImport(text) {
+    let raw;
+    try { raw = JSON.parse(text); } catch (e) { throw new Error('El texto no es un JSON válido.'); }
+    if (!raw || typeof raw.schemaVersion !== 'number') throw new Error('No parece un respaldo de Café en Apuros.');
+    if (raw.schemaVersion > SCHEMA) throw new Error('El respaldo es de una versión más nueva del juego. Actualiza primero.');
+    return exportData(clean(raw));
+  }
+
+  return { SCHEMA, LOG_MAX, empty, rules, stars, checkpointFor, nextRun, record, recordRun, migrate, merge, exportData, parseImport };
+})();
+//#CORE-END
+
+//#ONLINE-START
+// Capa en línea opcional: sesión, cola de envíos y llamadas a la API. Sin DOM; nunca bloquea una partida.
+const Online = (() => {
+  const QUEUE_MAX = 60, TIMEOUT = 6000;
+  const owner = nick => String(nick).toLowerCase();
+  const keyOf = x => [x.u, x.mode, x.ruleset, x.mode === 'weekly' ? x.week : x.level].join('|');
+
+  // Un solo pendiente por jugador y nivel (o semana): se queda el mejor.
+  function enqueue(queue, item) {
+    const k = queue.findIndex(x => keyOf(x) === keyOf(item));
+    if (k < 0) queue.push(item);
+    else if (item.score > queue[k].score) queue[k] = item;
+    else item = queue[k];
+    if (queue.length > QUEUE_MAX) queue.splice(0, queue.length - QUEUE_MAX);
+    return item;
+  }
+  // Récords ya guardados en el teléfono (para subirlos al crear la cuenta).
+  function localRecords(save, ruleset) {
+    const levels = (save.rulesets[ruleset] || {}).levels || {};
+    return Object.keys(levels).filter(l => levels[l].passed && levels[l].best > 0).map(l => ({
+      mode: 'free', ruleset, level: +l, score: levels[l].best, stars: levels[l].stars, spills: levels[l].spills, won: true
+    }));
+  }
+
+  // deps: fetch, save() -> guardado actual, persist(), now()
+  function create(deps) {
+    const outcomes = new WeakMap();
+    let chain = Promise.resolve(), week = null;
+    const session = () => {
+      const s = deps.save().session;
+      return s && typeof s.token === 'string' && typeof s.nick === 'string' ? s : null;
+    };
+    async function api(path, body, auth) {
+      const headers = {}, init = { method: body ? 'POST' : 'GET', headers };
+      if (body) { headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }
+      if (auth && session()) headers.authorization = 'Bearer ' + session().token;
+      if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) init.signal = AbortSignal.timeout(TIMEOUT);
+      try {
+        const res = await deps.fetch(path, init);
+        let data = null;
+        try { data = await res.json(); } catch (e) { /* no era JSON: no hay API aquí */ }
+        return { ok: res.ok && data !== null, status: res.status, data: data || {}, message: (data && data.mensaje) || 'El servidor no está disponible.' };
+      } catch (e) {
+        return { ok: false, status: 0, data: {}, message: 'Sin conexión.' };
+      }
+    }
+    function setSession(s) { deps.save().session = s; deps.persist(); }
+
+    async function send() {
+      const me = session();
+      if (!me) return;
+      for (const item of deps.save().queue.slice()) {
+        const now = session();                    // la cuenta puede cambiar a mitad del envío
+        if (!now || now.token !== me.token) return;
+        if (item.u !== owner(me.nick)) continue;
+        const { u, week: w, ...body } = item;
+        const r = await api('api/score', body, true);
+        const drop = () => { const save = deps.save(); save.queue = save.queue.filter(x => x !== item); deps.persist(); };
+        if (r.ok) { drop(); outcomes.set(item, { state: 'sent', positions: r.data.positions }); }
+        else if (r.status === 400 || r.status === 409 || r.status === 413) { drop(); outcomes.set(item, { state: 'rejected', message: r.message }); }
+        else {
+          if (r.status === 401 && session() && session().token === me.token) setSession(null);
+          outcomes.set(item, { state: r.status === 401 ? 'session' : 'pending', message: r.message });
+          return;
+        }
+      }
+    }
+    // Los envíos van de uno en uno, aunque se pidan varios a la vez.
+    const flush = () => (chain = chain.then(send, send));
+
+    async function enter(path, fields) {
+      const r = await api(path, fields);
+      if (r.ok) setSession({ token: r.data.token, nick: r.data.nick, color: r.data.color });
+      return r;
+    }
+    return {
+      session, flush,
+      login: async fields => { const r = await enter('api/login', fields); if (r.ok) flush(); return r; },
+      async register(fields, records) {
+        const r = await enter('api/register', fields);
+        if (r.ok) {
+          (records || []).forEach(x => enqueue(deps.save().queue, Object.assign({ u: owner(r.data.nick) }, x)));
+          deps.persist(); flush();
+        }
+        return r;
+      },
+      logout: () => setSession(null),
+      async logoutAll() {
+        const r = await api('api/logout-all', {}, true);
+        if (r.ok || r.status === 401) setSession(null);
+        return r;
+      },
+      async submit(result) {
+        const me = session();
+        if (!me) return { state: 'none' };
+        const item = enqueue(deps.save().queue, Object.assign({ u: owner(me.nick) }, result));
+        deps.persist();
+        await flush();
+        return outcomes.get(item) || { state: session() ? 'pending' : 'session' };
+      },
+      // Reto de la semana. Sin red sirve el último recibido mientras no haya cerrado.
+      async week(ruleset) {
+        const r = await api('api/week?ruleset=' + encodeURIComponent(ruleset));
+        if (r.ok && r.data.week_id) week = Object.assign({ until: deps.now() + r.data.closes_in * 1000 }, r.data);
+        return week && week.ruleset === ruleset && deps.now() < week.until ? week : null;
+      },
+      top: (mode, ruleset) => api('api/top?mode=' + mode + '&ruleset=' + encodeURIComponent(ruleset))
+    };
+  }
+  return { create, enqueue, localRecords };
+})();
+//#ONLINE-END
+
+(() => {
+  if (typeof document === 'undefined') return;
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const params = new URLSearchParams(location.search);
+  const VERSION = '0.8.0';
+  const ONLINE = true;          // interruptor de la capa en línea
+  const PALETTE = [['Rojo', '#d32f2f'], ['Naranja', '#ef6c00'], ['Amarillo', '#e6b800'], ['Verde', '#2e7d32'], ['Turquesa', '#008c99'], ['Azul', '#1565c0'], ['Morado', '#6a1b9a'], ['Negro', '#111111']];
+  const ING_ORDER = ['bean', 'milk', 'choc'];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const SID = Math.random().toString(36).slice(2, 6);
+  const RS = CONFIG.ruleset, SAVE_KEY = 'cea_v1';
+  const NLEV = CONFIG.levels.length;
+  const parse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+  let readOnly = false;                            // guardado de una versión más nueva: no se toca
+  function loadSave() {
+    const raw = store.get(SAVE_KEY);
+    let saved = raw ? parse(raw) : null;
+    if (raw && (!saved || typeof saved !== 'object')) { store.set(SAVE_KEY + '_bad', raw); saved = null; }
+    const out = Progress.migrate(saved, { best: parse(store.get('cafe_best')), log: parse(store.get('cafe_log')), dev: store.get('cafe_dev') });
+    if (!out) { readOnly = true; return Progress.empty(); }
+    return out;
+  }
+  let save = loadSave();
+  function persist() { if (!readOnly) store.set(SAVE_KEY, JSON.stringify(save)); }
+  persist();
+  function setSetting(k, v) { save.settings[k] = v; save.settings.updatedAt = Date.now(); persist(); }
+  // Solo hay capa en línea si la página se sirve por web (no desde un archivo).
+  const net = ONLINE && /^https?:$/.test(location.protocol)
+    ? Online.create({ fetch: (u, o) => fetch(u, o), save: () => save, persist, now: () => Date.now() }) : null;
+  let netSeen = false;                             // el servidor respondió al menos una vez
+  let weekly = null;                               // reto semanal en juego
+  let netText = '', netRound = 0;
+  let dev = params.has('dev') || save.settings.dev;
+  document.body.classList.toggle('dev', dev);
+  // Sesión de pruebas (?level, ?seed, ?debug): no guarda progreso; la partida vive solo en memoria.
+  const debugSession = params.has('level') || params.has('seed') || params.has('debug');
+  const startIdx = Math.max(0, Math.min(NLEV - 1, (+params.get('level') || 1) - 1));
+  let dbgRun = { levelIdx: startIdx, carry: 0, cpCarry: 0 };
+  const curRun = () => debugSession ? dbgRun : save.run;
+  let cur = null, newRecord = false, prevBest = 0, earned = 0;
+  const ovr = { tFill: '', time: '' };            // ajustes de depuración (?debug)
+  let game, last = 0, endTimer = 0, sel = 0, st = [];
+  let mode = 'campaign', screen = 'map';
+  let levelIdx = curRun().levelIdx;
+  let carry = 0;                                   // puntos acumulados de niveles anteriores
+  const ticketEls = new Map();
+
+  // ---------- sonido y vibración ----------
+  const Fx = (() => {
+    let ctx = null, on = true;
+    const init = () => {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    };
+    const tone = (f, d, type, v, when, slide) => {
+      if (!ctx || !on) return;
+      const t = ctx.currentTime + (when || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      g.gain.setValueAtTime(v || 0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + d + 0.03);
+    };
+    const vib = p => { if (on && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
+    return {
+      init, get on() { return on; }, set on(v) { on = v; },
+      tap: () => tone(560, 0.05, 'triangle', 0.1),
+      go: () => tone(420, 0.09, 'sine', 0.1),
+      ready: () => { tone(880, 0.1, 'sine', 0.13); tone(1320, 0.14, 'sine', 0.11, 0.09); },
+      serve: p => { tone(660, 0.09, 'triangle', 0.13); tone(990, 0.16, 'triangle', 0.12, 0.08); if (p > 800) tone(1480, 0.2, 'sine', 0.09, 0.16); vib(25); },
+      spill: () => { tone(260, 0.4, 'sawtooth', 0.09, 0, 80); vib([60, 40, 60]); },
+      bad: () => { tone(160, 0.16, 'square', 0.07); vib(40); },
+      bin: () => tone(300, 0.08, 'triangle', 0.08),
+      win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.12, i * 0.1)),
+      lose: () => [400, 330, 262].forEach((f, i) => tone(f, 0.25, 'sawtooth', 0.08, i * 0.14))
+    };
+  })();
+  Fx.on = save.settings.sound;
+  document.addEventListener('pointerdown', () => Fx.init(), { once: true });
+
+  // ---------- registro de partidas (modo desarrollo) ----------
+  const DCODE = { espresso: 'e', latte: 'l', mocha: 'm' };
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
+  function logBegin() {
+    const L = game.state.level;
+    cur = { n: save.log.length + 1, sid: SID, ruleset: RS, mode, lv: levelIdx + 1, seed: game.state.seed, at: new Date().toISOString(),
+      cfg: { req: L.required, cups: L.stations, win: L.tWindow, fill: L.tFill, time: L.time, mix: L.mix },
+      taps: 0, jar: 0, dead: 0, bad: 0, trash: 0, spill: 0, pauses: 0, ms: 0, act: 0, idle: 0, maxAct: 0,
+      rdy: {}, first: {}, cups: [] };
+  }
+  function elapsed() { return game.state.level.time - game.state.t_left; }
+  function logEv(e) {
+    if (!cur) return;
+    const t = Math.round(elapsed());
+    if (e.type === 'added') { cur.taps++; cur.jar++; if (cur.first[e.i] == null) cur.first[e.i] = t; }
+    else if (e.type === 'brew_started') { cur.taps++; }
+    else if (e.type === 'coffee_ready') { cur.rdy[e.i] = t; }
+    else if (e.type === 'bad_match') { cur.taps++; cur.bad++; }
+    else if (e.type === 'trashed') { cur.taps++; cur.trash++; cur.first[e.i] = null; cur.rdy[e.i] = null; }
+    else if (e.type === 'spilled') { cur.spill++; cur.rdy[e.i] = null; }
+    else if (e.type === 'served') {
+      cur.taps++;
+      const f = cur.first[e.i], r = cur.rdy[e.i];
+      // [t_ms, bebida, puntos, error_ms, reaccion_ms(listo→detener), armado_ms(1.er toque→Preparar), racha]
+      cur.cups.push([t, DCODE[e.drink] || e.drink, e.points, Math.round(e.error_ms), r == null ? null : t - r, f == null ? null : r == null ? null : (r - f - game.state.level.tFill), e.streak]);
+      cur.first[e.i] = null; cur.rdy[e.i] = null;
+    }
+  }
+  function logTick(dt) {
+    if (!cur) return;
+    const s = game.state, a = s.cups.filter(c => c.status === 'brewing' || c.status === 'ready').length;
+    cur.ms += dt; cur.act += a * dt; if (!a) cur.idle += dt; if (a > cur.maxAct) cur.maxAct = a;
+  }
+  function logEnd(res) {
+    if (!cur) return;
+    const s = game.state, L = s.level, c = cur.cups, pts = c.map(x => x[2]);
+    const rt = c.map(x => x[4]).filter(x => x != null), bd = c.map(x => x[5]).filter(x => x != null && x >= 0);
+    const pace = [0, 0, 0, 0]; c.forEach(x => { pace[Math.min(3, Math.floor(x[0] / (L.time / 4)))]++; });
+    const run = {
+      n: cur.n, sid: cur.sid, ruleset: cur.ruleset, mode: cur.mode, stars: Progress.stars(s), lv: cur.lv, res, seed: cur.seed, at: cur.at, cfg: cur.cfg,
+      left: Math.round(s.t_left / 1000), served: s.served, score: s.score,
+      pts: { base: s.score - s.bonus - s.streakBonus, streak: s.streakBonus, time: s.bonus },
+      bestStreak: s.bestStreak,
+      taps: cur.taps, tapsPerS: +(cur.taps / Math.max(1, cur.ms / 1000)).toFixed(2), jar: cur.jar, dead: cur.dead, bad: cur.bad, trash: cur.trash, spill: cur.spill, pauses: cur.pauses,
+      prec: { perfect: c.filter(x => x[3] <= CONFIG.scoring.streakMs).length, good: c.filter(x => x[3] > CONFIG.scoring.streakMs && x[3] <= CONFIG.scoring.goodMs).length, late: c.filter(x => x[3] > CONFIG.scoring.goodMs).length, avgPts: avg(pts), errP50: c.length ? c.map(x => x[3]).sort((a, b) => a - b)[Math.floor(c.length / 2)] : 0 },
+      reactMs: avg(rt), buildMs: avg(bd),
+      utilPct: Math.round(100 * cur.act / Math.max(1, cur.ms * L.stations)), idlePct: Math.round(100 * cur.idle / Math.max(1, cur.ms)), maxAct: cur.maxAct,
+      pace, cups: c
+    };
+    save.log.push(run); if (save.log.length > Progress.LOG_MAX) save.log = save.log.slice(-Progress.LOG_MAX);
+    persist();
+    cur = null;
+  }
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function logJSON() {
+    const env = { vp: innerWidth + 'x' + innerHeight, dpr: +(window.devicePixelRatio || 1).toFixed(2), ua: (navigator.userAgent || '').slice(0, 80) };
+    return '{"v":"' + VERSION + '","env":' + JSON.stringify(env) + ',"legend":"cups=[t_ms,bebida,puntos,error_ms,reaccion_ms,armado_ms,racha]; prec: perfect<=350ms good<=700ms late>700ms; pace=cafes por cuarto de nivel; util/idle en %","runs":[\n' + save.log.map(r => JSON.stringify(r)).join(',\n') + '\n]}';
+  }
+  function devBlock() {
+    if (!dev) return '';
+    return '<div class="devbox"><div class="devhead">🛠 Datos de desarrollo · ' + save.log.length + ' intento' + (save.log.length === 1 ? '' : 's') + '</div>' +
+      '<textarea id="devTxt" readonly>' + esc(logJSON()) + '</textarea>' +
+      '<div class="devbtns"><button class="opt" id="copyBtn">Copiar JSON</button><button class="opt" id="clrBtn">Borrar registro</button></div></div>';
+  }
+  function devToggle() { return '<button class="opt" id="devBtn">' + (dev ? '🛠 Modo desarrollo: sí' : '🛠 Modo desarrollo: no') + '</button>'; }
+  // Fin de nivel: guarda récords y avanza la partida según el modo.
+  function finishLevel(won) {
+    const s = game.state;
+    earned = Progress.stars(s); newRecord = false; prevBest = 0;
+    if (mode !== 'debug') sendResult(won, s);
+    if (mode === 'weekly') return;                 // el reto semanal no toca tu partida ni tus récords locales
+    if (mode !== 'debug') {
+      prevBest = Progress.record(save, { ruleset: RS, level: levelIdx + 1, won, score: s.score, stars: earned, spills: s.spills, streak: s.bestStreak }).prevBest;
+      if (mode === 'campaign') {
+        newRecord = Progress.recordRun(save, RS, carry + s.score, won ? levelIdx + 1 : levelIdx);
+        save.run = Progress.nextRun(save.run, won, s.score);
+      }
+      persist();
+      if (won && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } else dbgRun = Progress.nextRun(dbgRun, won, s.score);
+  }
+  // Envío en segundo plano: el juego no espera la respuesta.
+  function sendResult(won, s) {
+    if (!net || !net.session() || (!won && mode !== 'weekly')) return;
+    const round = netRound;
+    const result = { mode: mode === 'weekly' ? 'weekly' : 'free', ruleset: RS, level: levelIdx + 1, score: s.score, stars: won ? earned : 0, spills: s.spills, won };
+    if (mode === 'weekly') { result.seed = weekly.seed; result.week = weekly.week_id; }
+    const tell = text => { if (round !== netRound) return; netText = text; const el = $('#netMsg'); if (el) el.textContent = text; };
+    tell('Enviando puntaje…');
+    net.submit(result).then(r => {
+      if (r.state === 'sent') {
+        const p = r.positions || {};
+        tell('🏆 Puesto global: ' + (p.global ? '#' + p.global : '—') + ' · semanal: ' + (p.weekly ? '#' + p.weekly : '—'));
+      } else if (r.state === 'session') tell('Tu sesión caducó. Entra de nuevo para publicar.');
+      else if (r.state === 'rejected') tell(r.message);
+      else tell('Puntaje guardado: se enviará cuando haya conexión.');
+    });
+  }
+  const netLine = () => '<p class="net" id="netMsg" role="status">' + esc(netText) + '</p>';
+  const bestLine = () => {
+    const b = Progress.rules(save, RS).bestRun;
+    return b.score || b.lvl ? '<div class="best">🏆 Mejor partida: ' + b.score + ' pts · ' + b.lvl + '/' + NLEV + ' niveles</div>' : '';
+  };
+
+  // ---------- niveles ----------
+  function levelObj(i) {
+    const L = Object.assign({}, CONFIG.levels[i]);
+    if (ovr.tFill) L.tFill = +ovr.tFill;
+    if (ovr.time) L.time = +ovr.time * 1000;
+    return L;
+  }
+  // want: 'campaign' | 'practice'. card: pantalla que se muestra antes de empezar.
+  function startLevel(i, want, card) {
+    clearTimeout(endTimer);
+    levelIdx = i;
+    mode = debugSession ? 'debug' : want;
+    if (mode === 'debug' && dbgRun.levelIdx !== i) dbgRun = { levelIdx: i, carry: 0, cpCarry: 0 };
+    carry = mode === 'practice' || mode === 'weekly' ? 0 : curRun().carry;
+    netText = ''; netRound++;
+    const seed = mode === 'weekly' ? weekly.seed : params.get('seed') ? +params.get('seed') + i : (Date.now() % 1000000);
+    game = Core.create(levelObj(i), seed);
+    ticketEls.forEach(el => el.remove()); ticketEls.clear();
+    sel = 0; buildStations(game.state.level.stations); fit(); render(); logBegin();
+    show(card || 'intro');
+  }
+  const goMap = () => startLevel(curRun().levelIdx, 'campaign', 'map');
+
+  // ---------- geometría de la taza (viewBox 0 0 100 90) ----------
+  const CUP = 'M6 6 L94 6 L86 82 Q85 87 80 87 L20 87 Q15 87 14 82 Z';
+  const BOT = 87, IDEAL = 57, RIM = 73, ROWH = 22, ICO = 28;
+  const MAXC = Math.max.apply(null, CONFIG.levels.map(l => l.stations)), MAXV = Math.max.apply(null, CONFIG.levels.map(l => l.visible));
+  let prevN = 0;
+  const SYM = { bean: '#i-bean', milk: '#i-milk', choc: '#i-choc' };
+  const use = (id, cls) => '<svg class="' + cls + '" viewBox="0 0 40 40" aria-hidden="true"><use href="' + id + '"/></svg>';
+
+  function stationSvg(i) {
+    return '<svg class="ssvg" viewBox="0 0 100 90">' +
+      '<defs><clipPath id="cc' + i + '"><path d="' + CUP + '"/></clipPath></defs>' +
+      '<rect x="40" y="-5" width="20" height="9" rx="4" fill="#aab4be" stroke="#2b1710" stroke-width="3"/>' +
+      '<rect class="stream" x="47" y="2" width="6" height="10" fill="#6b3e26" visibility="hidden"/>' +
+      '<g class="cupg">' +
+        '<path d="' + CUP + '" fill="rgba(255,255,255,.8)"/>' +
+        '<g clip-path="url(#cc' + i + ')"><rect class="liq" x="0" y="' + BOT + '" width="100" height="0" fill="#4a2c1a"/></g>' +
+        '<g class="icons"></g>' +
+        '<g class="idealg" visibility="hidden">' +
+          '<line x1="12" x2="88" y1="' + (BOT - IDEAL) + '" y2="' + (BOT - IDEAL) + '" stroke="#2b1710" stroke-width="7"/>' +
+          '<line x1="12" x2="88" y1="' + (BOT - IDEAL) + '" y2="' + (BOT - IDEAL) + '" stroke="#fff" stroke-width="3.5" stroke-dasharray="6 4"/>' +
+          '<path d="M-2 22 L9 30 L-2 38 Z" fill="#ffd24a" stroke="#2b1710" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<path d="M102 22 L91 30 L102 38 Z" fill="#ffd24a" stroke="#2b1710" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '</g>' +
+        '<path d="' + CUP + '" fill="none" stroke="#2b1710" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="3" y="3" width="94" height="7" rx="3.5" fill="#f4efe6" stroke="#2b1710" stroke-width="3.5"/>' +
+        '<g class="foam" visibility="hidden" fill="#fff8e8" stroke="#2b1710" stroke-width="3">' +
+          '<circle cx="16" cy="6" r="9"/><circle cx="34" cy="0" r="11"/><circle cx="54" cy="-2" r="12"/><circle cx="73" cy="1" r="10"/><circle cx="87" cy="7" r="8"/>' +
+          '<path d="M12 12 q-7 20 -3 38" fill="none" stroke-linecap="round"/><path d="M89 14 q8 16 3 30" fill="none" stroke-linecap="round"/>' +
+        '</g>' +
+      '</g>' +
+      '</svg>';
+  }
+  function buildStations(n) {
+    const host = $('#stations'); host.innerHTML = ''; st = [];
+    for (let i = 0; i < MAXC; i++) {
+      const d = document.createElement('div'); d.className = 'station' + (i >= n ? ' off' : (prevN && i >= prevN ? ' wake' : '')); d.dataset.i = i;
+      d.innerHTML = '<div class="num">' + (i + 1) + '</div>' +
+        '<button class="mbtn" data-s="disabled" aria-label="Máquina ' + (i + 1) + '">' + use('#i-cup', 'dic') + '<span class="t"></span></button>' +
+        stationSvg(i) +
+        '<svg class="xmark" viewBox="0 0 100 100"><path d="M18 18 L82 82 M82 18 L18 82" stroke="#2b1710" stroke-width="22" stroke-linecap="round"/><path d="M18 18 L82 82 M82 18 L18 82" stroke="#ef4444" stroke-width="14" stroke-linecap="round"/></svg>' +
+        '<button class="mini off" aria-label="Tirar taza">' + use('#i-trash', 'tic') + '</button>';
+      host.appendChild(d);
+      const e = {
+        root: d, btn: d.querySelector('.mbtn'), t: d.querySelector('.mbtn .t'), svg: d.querySelector('.ssvg'), icons: d.querySelector('.icons'), liq: d.querySelector('.liq'),
+        stream: d.querySelector('.stream'), foam: d.querySelector('.foam'), ideal: d.querySelector('.idealg'),
+        cup: d.querySelector('.cupg'), x: d.querySelector('.xmark'), mini: d.querySelector('.mini'), sig: null
+      };
+      if (i >= n) { st.push(e); continue; }
+      e.btn.addEventListener('pointerdown', ev => { ev.preventDefault(); sel = i; mainAction(i); });
+      e.svg.addEventListener('pointerdown', ev => { ev.preventDefault(); sel = i; render(); });
+      e.mini.addEventListener('pointerdown', ev => { ev.preventDefault(); sel = i; act(() => game.trash(i)); });
+      st.push(e);
+    }
+    prevN = n;
+  }
+  // Distribución FIJA: MAXC lugares en 3 columnas; no cambia de tamaño ni posición entre niveles.
+  function fit() {
+    if (!game) return;
+    const wrap = $('#machineWrap'), n = MAXC, cols = Math.min(3, n), rows = Math.ceil(n / cols);
+    const W = wrap.clientWidth, H = wrap.clientHeight, padX = 28, padY = 40, gx = 8, gy = 10;
+    const byW = (W - padX - (cols - 1) * gx) / cols;
+    const byH = (((H - padY - (rows - 1) * gy) / rows) - 4) / 1.5;
+    const w = Math.max(44, Math.min(byW, byH, 170)), perRow = (H - padY - (rows - 1) * gy) / rows;
+    const d = Math.max(46, Math.min(84, w * 0.8, perRow - 4 - 0.9 * w)), sx = $('#stations').style;
+    sx.setProperty('--sw', w + 'px'); sx.setProperty('--d', d + 'px');
+    sx.maxWidth = (cols * w + (cols - 1) * gx + 1) + 'px';
+  }
+  addEventListener('resize', fit);
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('#machineWrap'));
+
+  // ---------- estantería ----------
+  const shelf = $('#shelf');
+  ING_ORDER.forEach(id => {
+    const ing = CONFIG.ingredients[id];
+    const b = document.createElement('button');
+    b.className = 'jar'; b.dataset.ing = id; b.setAttribute('aria-label', ing.name);
+    b.innerHTML = use(SYM[id], 'jic') + '<span class="nm">' + ing.name + '</span>';
+    b.addEventListener('pointerdown', e => { e.preventDefault(); doAdd(id, b); });
+    shelf.appendChild(b);
+  });
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = v => Math.max(0, Math.min(255, v + amt));
+    return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+  }
+
+  // ---------- acciones ----------
+  const fillable = c => c.status === 'empty' || c.status === 'building';
+  function pickTarget() {
+    const cups = game.state.cups;
+    if (cups[sel] && fillable(cups[sel])) return sel;
+    const e = cups.findIndex(c => c.status === 'empty');
+    return e >= 0 ? e : cups.findIndex(fillable);
+  }
+  function act(fn) { if (!game) return; const ev = fn(); if (cur && (!ev.length || ev.every(x => x.type === 'cup_full'))) cur.dead++; handle(ev); render(); }
+  function doAdd(id, el) {
+    el.classList.add('tap'); setTimeout(() => el.classList.remove('tap'), 90);
+    const k = pickTarget(); if (k < 0) { if (cur) cur.dead++; return; }
+    sel = k; act(() => game.addIngredient(k, id));
+  }
+  function mainAction(i) {
+    if (!game || game.state.phase !== 'playing' || game.state.paused) return;
+    const c = game.state.cups[i]; if (!c) return;
+    if (c.status === 'building') {
+      act(() => game.startBrew(i));
+      if (game.state.cups[i].status === 'brewing') { const k = game.state.cups.findIndex(fillable); if (k >= 0) { sel = k; render(); } }
+    }
+    else if (c.status === 'ready') act(() => game.serve(i));
+    else if (c.status === 'spilled') act(() => game.trash(i));
+    else if (cur) cur.dead++;
+  }
+  $('#pauseBtn').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
+  function togglePause() {
+    const s = game.state;
+    if (s.phase !== 'playing') return;
+    if (s.paused) { game.resume(); hideOverlay(); }
+    else { game.pause(); if (cur) cur.pauses++; show('pause'); }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game && game.state.phase === 'playing' && !game.state.paused) { game.pause(); if (cur) cur.pauses++; show('pause'); }
+  });
+  document.addEventListener('keydown', e => {
+    if (!game || e.repeat) return;
+    const k = e.key.toLowerCase(), n = game.state.cups.length;
+    if (e.target.matches && e.target.matches('textarea, input')) return;
+    // Con una tarjeta abierta los botones usan el teclado nativo; solo la pausa responde a P / Esc.
+    if (overlay.classList.contains('show')) { if (screen === 'pause' && (k === 'p' || k === 'escape')) togglePause(); return; }
+    if (k === '1' || k === '2' || k === '3') doAdd(ING_ORDER[+k - 1], document.querySelector('.jar[data-ing=' + ING_ORDER[+k - 1] + ']'));
+    else if (k === 'arrowright') { sel = (sel + 1) % n; render(); }
+    else if (k === 'arrowleft') { sel = (sel + n - 1) % n; render(); }
+    else if (k === ' ' || k === 'enter') { e.preventDefault(); mainAction(sel); }
+    else if (k === 't' || k === 'backspace') { act(() => game.trash(sel)); }
+    else if (k === 'p' || k === 'escape') { togglePause(); }
+  });
+
+  // ---------- eventos ----------
+  function handle(events) {
+    for (const e of events) {
+      logEv(e);
+      const s = st[e.i];
+      if (e.type === 'added') Fx.tap();
+      else if (e.type === 'brew_started') Fx.go();
+      else if (e.type === 'coffee_ready') Fx.ready();
+      else if (e.type === 'bad_match') { flash(s.x, 'show'); Fx.bad(); }
+      else if (e.type === 'trashed') Fx.bin();
+      else if (e.type === 'served') {
+        const em = e.error_ms, lab = em <= CONFIG.scoring.streakMs ? '¡Perfecto!' : em <= CONFIG.scoring.goodMs ? 'Bien' : 'Tarde';
+        floatText(s.root, lab + ' +' + (e.points + e.streak_bonus), em <= CONFIG.scoring.streakMs ? 'perfect' : em > CONFIG.scoring.goodMs ? 'late' : '');
+        if (e.streak >= 2) floatText(s.root, 'Racha ×' + e.streak, 'streak');
+        flash(s.cup, 'bounce', 400); Fx.serve(e.points);
+      }
+      else if (e.type === 'spilled') { flash(s.cup, 'shake', 420); Fx.spill(); }
+      else if (e.type === 'level_won') { logEnd('won'); finishLevel(true); Fx.win(); clearTimeout(endTimer); endTimer = setTimeout(() => show('won'), 650); }
+      else if (e.type === 'level_lost') { logEnd('lost'); finishLevel(false); Fx.lose(); clearTimeout(endTimer); endTimer = setTimeout(() => show('lost'), 650); }
+    }
+  }
+  function flash(el, cls, ms) {
+    el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls);
+    if (ms) setTimeout(() => el.classList.remove(cls), ms);
+  }
+  function floatText(host, txt, cls) {
+    const f = document.createElement('div'); f.className = 'float' + (cls ? ' ' + cls : ''); f.textContent = txt;
+    host.appendChild(f); setTimeout(() => f.remove(), 1000);
+  }
+
+  // ---------- overlays ----------
+  const overlay = $('#overlay');
+  function showOverlay(html) { overlay.innerHTML = html; overlay.classList.add('show'); }
+  function hideOverlay() { overlay.classList.remove('show'); overlay.innerHTML = ''; }
+  const HOW = '<p>Cada pedido (el papelito de arriba) muestra con <b>dibujos</b> lo que lleva. Toca los <b>frascos</b> para llenar una taza igual y pulsa el botón redondo <b>HACER</b>.</p>' +
+    '<p>Cuando el botón se ponga <b>verde: ¡YA!</b>, púlsalo para <b>detener y entregar</b>. Más cerca de la línea punteada, más puntos. Si no lo detienes, la taza <b>rebosa</b>.</p>' +
+    '<div class="legend"><span style="background:#2f6fed">HACER</span><span style="background:#1fb85a">¡YA!</span><span style="background:#e5372d">TIRAR</span></div>' +
+    '<p>Puedes llenar varias tazas a la vez. Toca una taza para elegirla; el botón gris con bote de basura la tira.</p>' +
+    '<p>Entregas <b>perfectas seguidas</b> (a menos de 0.35 s de la línea) dan <b>bono de racha</b>; un rebose o una entrega floja la corta.</p>';
+  const goal = () => { const L = game.state.level; return '<p>Entrega <b>' + L.required + ' cafés</b> en <b>' + fmt(L.time) + '</b> con <b>' + L.stations + ' tazas</b>. Tienes <b>' + (L.tWindow / 1000).toFixed(1) + ' s</b> para detener antes del rebose.</p>'; };
+  const starsHtml = (n, big) => '<div class="stars' + (big ? ' lg' : '') + '" role="img" aria-label="' + n + ' de 3 estrellas">' + '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i></div>';
+  const btn = (id, text, cls) => '<button class="' + (cls || 'opt') + '" id="' + id + '">' + text + '</button>';
+  const soundText = () => Fx.on ? '🔊 Sonido y vibración: sí' : '🔇 Sonido y vibración: no';
+
+  function mapCard() {
+    const levels = Progress.rules(save, RS).levels, run = curRun();
+    const tiles = CONFIG.levels.map((l, i) => {
+      const e = levels[i + 1], open = debugSession || i < save.unlocked;
+      const label = 'Nivel ' + (i + 1) + (open ? ', practicar' : ', bloqueado');
+      return '<button class="lv' + (i === run.levelIdx ? ' cur' : '') + '" data-lv="' + i + '" aria-label="' + label + '"' + (open ? '' : ' disabled') + '>' +
+        (i && CONFIG.checkpoints.includes(i) ? '<span class="cp" title="Checkpoint">⚑</span>' : '') +
+        '<b>' + (open ? i + 1 : '🔒') + '</b>' + starsHtml(e ? e.stars : 0) + '<small>' + (e && e.best ? e.best + ' pts' : '—') + '</small></button>';
+    }).join('');
+    return '<div class="card"><h1>☕ Café en Apuros</h1>' +
+      (readOnly ? '<p class="rec">Tus datos son de una versión más nueva: no se guardará nada. Recarga para actualizar.</p>' : '') +
+      (debugSession ? '<p class="hint">Sesión de pruebas: no se guarda el progreso.</p>' : '') +
+      bestLine() + '<div class="map">' + tiles + '</div>' +
+      '<p class="hint">Toca un nivel para practicarlo. ⚑ = checkpoint.</p>' +
+      btn('playBtn', run.levelIdx ? 'Continuar en nivel ' + (run.levelIdx + 1) : 'Jugar', 'big') +
+      btn('howBtn', '❓ Cómo se juega') + btn('backupBtn', '💾 Respaldo') +
+      btn('sndBtn', soundText()) + devToggle() + '<div id="netSlot">' + netButton() + '</div>' + devBlock() + '<p style="font-size:11px;opacity:.55">v' + VERSION + '</p></div>';
+  }
+  function howCard() {
+    return '<div class="card"><h1>Cómo se juega</h1>' + HOW + btn('mapBtn', 'Entendido', 'big') + '</div>';
+  }
+  function levelCard() {
+    const practice = mode === 'practice' || mode === 'weekly';
+    return '<div class="card"><h1>Nivel ' + (levelIdx + 1) + ' de ' + NLEV + '</h1>' +
+      (mode === 'weekly' ? '<p><b>Reto semanal:</b> intentos ilimitados, cuenta el mejor. No cambia tu partida.</p>'
+        : practice ? '<p><b>Práctica:</b> no cambia tu partida.</p>' : '') + goal() +
+      (practice ? '' : '<div class="rows"><div><span>Puntos acumulados</span><span>' + carry + '</span></div></div>') +
+      btn('goBtn', '¡Empezar!', 'big') + btn('mapBtn', '🗺 Mapa') + devBlock() + '</div>';
+  }
+  function pauseCard() {
+    return '<div class="card"><h1>Pausa</h1>' + HOW + btn('sndBtn', soundText()) + devToggle() +
+      btn('resBtn', 'Continuar', 'big') + btn('mapBtn', '🗺 Salir al mapa') + devBlock() + '</div>';
+  }
+  function rowsHtml() {
+    const s = game.state, cups = s.score - s.bonus - s.streakBonus;
+    return '<div class="rows"><div><span>Cafés entregados</span><span>' + s.served + '/' + s.level.required + '</span></div>' +
+      '<div><span>Puntos por taza</span><span>' + cups + '</span></div>' +
+      (s.streakBonus ? '<div><span>Bono de racha (mejor ×' + s.bestStreak + ')</span><span>' + s.streakBonus + '</span></div>' : '') +
+      '<div><span>Bono de tiempo</span><span>' + s.bonus + '</span></div>' +
+      '<div><span>Puntos del nivel</span><span>' + s.score + '</span></div>' +
+      (mode === 'practice' || mode === 'weekly' ? '' : '<div><span><b>Total acumulado</b></span><span><b>' + (carry + s.score) + '</b></span></div>') + '</div>';
+  }
+  function wonCard() {
+    const week = mode === 'weekly';
+    const lastLv = levelIdx === NLEV - 1, practice = mode === 'practice' || week;
+    const diff = game.state.score - prevBest;
+    return '<div class="card"><h1>' + (lastLv && !practice ? '¡Completaste los ' + NLEV + ' niveles!' : '¡Nivel ' + (levelIdx + 1) + ' completado!') + '</h1>' +
+      starsHtml(earned, true) + (newRecord ? '<p class="rec">🏆 ¡Nuevo récord de partida!</p>' : '') +
+      (prevBest ? '<p>' + (diff >= 0 ? '+' : '−') + Math.abs(diff) + ' vs tu mejor en este nivel</p>' : '') + rowsHtml() +
+      (week ? btn('weeklyBtn', 'Repetir reto', 'big') : practice ? btn('retryBtn', 'Repetir', 'big') : btn('playBtn', lastLv ? 'Jugar otra vez' : 'Siguiente nivel', 'big')) +
+      btn('mapBtn', '🗺 Mapa') + netLine() + devBlock() + '</div>';
+  }
+  function lostCard() {
+    const week = mode === 'weekly', practice = mode === 'practice' || week, run = curRun();
+    return '<div class="card"><h1>Se acabó el tiempo</h1>' + rowsHtml() +
+      (practice ? '' : '<p>Vuelves al <b>nivel ' + (run.levelIdx + 1) + '</b> con <b>' + run.carry + '</b> puntos. Tus estrellas se conservan.</p>') +
+      bestLine() +
+      (week ? btn('weeklyBtn', 'Repetir reto', 'big') : practice ? btn('retryBtn', 'Repetir', 'big') : btn('playBtn', 'Continuar en nivel ' + (run.levelIdx + 1), 'big')) +
+      btn('mapBtn', '🗺 Mapa') + netLine() + devBlock() + '</div>';
+  }
+  let backupMsg = '';
+  const exportText = () => JSON.stringify(Progress.exportData(save));
+  function backupCard() {
+    return '<div class="card backup"><h1>Respaldo</h1>' +
+      '<p class="hint">Guarda tu progreso en un archivo o llévalo a otro celular.</p>' +
+      '<div class="devbox"><div class="devhead">Exportar</div><textarea id="expTxt" readonly>' + esc(exportText()) + '</textarea>' +
+      '<div class="devbtns">' + btn('dlBtn', 'Descargar') + btn('expCopyBtn', 'Copiar') + '</div></div>' +
+      '<div class="devbox"><div class="devhead">Importar (se combina con lo que ya tienes)</div><textarea id="impTxt" placeholder="Pega aquí el respaldo"></textarea>' +
+      '<input type="file" id="impFile" accept=".json,application/json">' + btn('impBtn', 'Importar') + '</div>' +
+      '<p id="backupMsg" role="status">' + esc(backupMsg) + '</p>' + btn('mapBtn', 'Volver', 'big') + '</div>';
+  }
+  // ---------- en línea ----------
+  const netButton = () => net && !debugSession && (netSeen || net.session()) ? btn('netBtn', '🏆 Ranking en línea') : '';
+  let netForm = 'login', netColor = 0, netMsg = '', topMode = 'global';
+  const dot = c => '<span class="dot" style="background:' + (PALETTE[c] || PALETTE[0])[1] + '" title="' + (PALETTE[c] || PALETTE[0])[0] + '"></span>';
+  const field = (id, label, attrs) => '<input class="field" id="' + id + '" placeholder="' + label + '" aria-label="' + label + '" autocomplete="off" autocapitalize="off" spellcheck="false" ' + attrs + '>';
+  const tops = () => btn('topGlobalBtn', '🏆 Top global') + btn('topWeekBtn', '📅 Top semanal');
+  function onlineCard() {
+    const me = net.session();
+    let h = '<div class="card"><h1>En línea</h1>';
+    if (me) {
+      h += '<p>' + dot(me.color) + ' <b>' + esc(me.nick) + '</b></p>' + btn('weeklyBtn', '📅 Jugar reto semanal', 'big') + tops() +
+        btn('outBtn', 'Cerrar sesión') + btn('outAllBtn', 'Cerrar sesión en todos los dispositivos');
+    } else {
+      const reg = netForm === 'register';
+      h += '<p class="hint">Es opcional: el juego funciona igual sin cuenta.</p>' +
+        field('netNick', 'Apodo', 'maxlength="12"') +
+        field('netPin', 'PIN de 4 dígitos', 'type="password" inputmode="numeric" maxlength="4"') +
+        (reg ? field('netInvite', 'Código de invitación', 'maxlength="100"') +
+          '<div class="swatches" role="group" aria-label="Color">' + PALETTE.map((c, i) =>
+            '<button class="sw" data-color="' + i + '" style="background:' + c[1] + '" aria-label="' + c[0] + '" aria-pressed="' + (i === netColor) + '"></button>').join('') + '</div>' : '') +
+        btn('netGo', reg ? 'Crear cuenta' : 'Entrar', 'big') +
+        btn('netSwitch', reg ? 'Ya tengo cuenta' : 'Crear cuenta nueva') + tops();
+    }
+    return h + '<p class="net" id="netMsg" role="status">' + esc(netMsg) + '</p>' + btn('mapBtn', 'Volver') + '</div>';
+  }
+  function topCard() {
+    return '<div class="card"><h1>' + (topMode === 'global' ? 'Top global' : 'Top de la semana') + '</h1>' +
+      '<div class="toplist" id="topList">Cargando…</div>' + btn('netBtn', 'Volver', 'big') + '</div>';
+  }
+  async function openTop(mode) {
+    topMode = mode; show('top');
+    const list = $('#topList'), r = await net.top(mode, RS);
+    if (!list.isConnected) return;                 // ya cambió de pantalla
+    if (!r.ok) { list.textContent = r.message; return; }
+    const me = net.session();
+    list.innerHTML = (r.data.entries || []).map(e =>
+      '<div' + (me && e.nick === me.nick ? ' class="me"' : '') + '><span class="pos">' + (+e.pos) + '</span>' + dot(e.color) +
+      '<span class="who">' + esc(String(e.nick)) + '</span>' + (e.stars != null ? '<span>★' + (+e.stars) + '</span>' : '') +
+      '<span>' + (+e.score) + '</span></div>').join('') || 'Todavía no hay puntajes.';
+  }
+  async function playWeekly() {
+    const info = await net.week(RS);
+    if (!info) {
+      netMsg = netText = 'Sin conexión: no se puede cargar el reto.';
+      const el = $('#netMsg'); if (el) el.textContent = netMsg;
+      return;
+    }
+    weekly = info; startLevel(info.level - 1, 'weekly');
+  }
+  async function netSubmit(button) {
+    const reg = netForm === 'register', pin = $('#netPin').value;
+    const fields = { nick: $('#netNick').value.trim(), pin };
+    if (reg) { fields.color = netColor; fields.invite = $('#netInvite').value; }
+    button.disabled = true; $('#netMsg').textContent = 'Un momento…';
+    const r = reg ? await net.register(fields, Online.localRecords(save, RS)) : await net.login(fields);
+    netMsg = r.ok ? '✔ Sesión iniciada.' : r.message;
+    if (screen !== 'online') return;
+    if (r.ok) show('online');
+    else { button.disabled = false; $('#netMsg').textContent = netMsg; }
+  }
+  function netClick(b) {
+    const id = b.id;
+    if (b.dataset.color != null) {
+      netColor = +b.dataset.color;
+      overlay.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b));
+    } else if (id === 'netBtn') { netMsg = ''; show('online'); }
+    else if (id === 'netSwitch') { netForm = netForm === 'login' ? 'register' : 'login'; netMsg = ''; show('online'); }
+    else if (id === 'netGo') netSubmit(b);
+    else if (id === 'topGlobalBtn') openTop('global');
+    else if (id === 'topWeekBtn') openTop('weekly');
+    else if (id === 'weeklyBtn') playWeekly();
+    else if (id === 'outBtn') { net.logout(); netMsg = 'Sesión cerrada.'; show('online'); }
+    else if (id === 'outAllBtn') {
+      b.disabled = true;
+      net.logoutAll().then(r => { netMsg = r.ok ? 'Sesión cerrada en todos los dispositivos.' : r.message; if (screen === 'online') show('online'); });
+    } else return false;
+    return true;
+  }
+  const cards = { online: onlineCard, top: topCard, map: mapCard, how: howCard, intro: levelCard, pause: pauseCard, won: wonCard, lost: lostCard, backup: backupCard };
+  function show(name) { screen = name; showOverlay(cards[name]()); }
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([exportText()], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'cafe-en-apuros-respaldo.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function importText(text) {
+    if (readOnly) backupMsg = 'Actualiza el juego antes de importar.';
+    else {
+      try {
+        save = Progress.merge(save, Progress.parseImport(text)); persist();
+        Fx.on = save.settings.sound; dev = params.has('dev') || save.settings.dev; document.body.classList.toggle('dev', dev);
+        backupMsg = '✔ Respaldo importado.';
+        startLevel(curRun().levelIdx, 'campaign', 'backup'); return;
+      } catch (e) { backupMsg = e.message; }
+    }
+    $('#backupMsg').textContent = backupMsg;
+  }
+
+  overlay.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const id = b.id;
+    if (net && netClick(b)) return;
+    if (b.dataset.lv != null) startLevel(+b.dataset.lv, 'practice');
+    else if (id === 'goBtn') { game.start(); last = performance.now(); hideOverlay(); }
+    else if (id === 'resBtn') { game.resume(); last = performance.now(); hideOverlay(); }
+    else if (id === 'sndBtn') { Fx.on = !Fx.on; setSetting('sound', Fx.on); b.textContent = soundText(); }
+    else if (id === 'playBtn') startLevel(curRun().levelIdx, 'campaign');
+    else if (id === 'retryBtn') startLevel(levelIdx, 'practice');
+    else if (id === 'mapBtn') goMap();
+    else if (id === 'howBtn') show('how');
+    else if (id === 'backupBtn') { backupMsg = ''; show('backup'); }
+    else if (id === 'devBtn') { dev = !dev; setSetting('dev', dev); document.body.classList.toggle('dev', dev); show(screen); }
+    else if (id === 'copyBtn') copyText(b, logJSON(), '#devTxt');
+    else if (id === 'expCopyBtn') copyText(b, exportText(), '#expTxt');
+    else if (id === 'dlBtn') download();
+    else if (id === 'impBtn') importText($('#impTxt').value);
+    else if (id === 'clrBtn') { save.log = []; persist(); const t = $('#devTxt'); if (t) t.value = logJSON(); b.textContent = 'Registro borrado'; }
+  });
+  overlay.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.classList.contains('field')) { const go = $('#netGo'); if (go && !go.disabled) go.click(); }
+  });
+  overlay.addEventListener('change', e => {
+    if (e.target.id !== 'impFile' || !e.target.files[0]) return;
+    const r = new FileReader();
+    r.onload = () => importText(String(r.result));
+    r.readAsText(e.target.files[0]);
+  });
+
+  async function copyText(button, txt, area) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; }
+    catch (err) { const ta = $(area); if (ta) { ta.removeAttribute('readonly'); ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} } }
+    button.textContent = ok ? '✔ Copiado' : 'Mantén pulsado y copia el texto';
+  }
+
+  // ---------- render ----------
+  function fmt(ms) { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function ingHtml(recipe) {
+    let h = '';
+    ING_ORDER.forEach(k => { for (let q = 0; q < (recipe[k] || 0); q++) h += use(SYM[k], 'ico'); });
+    return '<div class="ics">' + h + '</div>';
+  }
+  function renderTickets(s) {
+    const host = $('#tickets');
+    if (!host.firstChild) for (let i = 0; i < MAXV; i++) { const d = document.createElement('div'); d.className = 'tslot'; host.appendChild(d); }
+    const ids = new Set(s.queue.map(t => t.id));
+    ticketEls.forEach((el, id) => { if (!ids.has(id)) { el.remove(); ticketEls.delete(id); } });
+    s.queue.forEach((t, i) => {
+      let el = ticketEls.get(t.id);
+      if (!el) {
+        el = document.createElement('div'); el.className = 'ticket new';
+        el.innerHTML = '<span class="by"></span><b>' + CONFIG.drinks[t.drink].name + '</b>' + ingHtml(t.recipe);
+        ticketEls.set(t.id, el); setTimeout(() => el.classList.remove('new'), 320);
+      }
+      const slot = host.children[i];
+      if (slot && el.parentNode !== slot) slot.appendChild(el);
+      const prep = t.by != null;
+      el.classList.toggle('prep', prep);
+      if (prep) el.firstChild.textContent = t.by + 1;
+    });
+    for (let i = 0; i < host.children.length; i++) {
+      const sl = host.children[i];
+      sl.classList.toggle('occ', !!sl.firstChild); sl.classList.toggle('closed', i >= s.level.visible);
+    }
+  }
+  function mk(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function renderStation(i, s) {
+    const c = s.cups[i], L = s.level, e = st[i];
+    const cnt = ING_ORDER.reduce((a, k) => a + (c.contents[k] || 0), 0);
+    // Ingredientes: un dibujo por unidad dentro de la taza (solo se redibuja si cambia el contenido).
+    const sig = ING_ORDER.map(k => c.contents[k] || 0).join('');
+    if (e.sig !== sig) {
+      e.sig = sig; let html = '', j = 0;
+      ING_ORDER.forEach(k => {
+        for (let q = 0; q < (c.contents[k] || 0); q++) {
+          const row = j >> 1, inRow = Math.min(2, cnt - row * 2), col = j & 1;
+          const cx = inRow === 1 ? 50 : (col ? 64 : 36);
+          html += '<use href="' + SYM[k] + '" x="' + (cx - ICO / 2) + '" y="' + (BOT - 3 - ICO - row * ROWH) + '" width="' + ICO + '" height="' + ICO + '"/>';
+          j++;
+        }
+      });
+      e.icons.innerHTML = html;
+    }
+    // El líquido sube de forma continua; pasa el nivel ideal y, si no se detiene, rebosa.
+    const h0 = Math.min(Math.ceil(cnt / 2) * ROWH + 2, IDEAL - 4);
+    let h = 0, pouring = false;
+    if (c.status === 'brewing') { const p = c.t / L.tFill; h = h0 + (IDEAL - h0) * p; pouring = true; }
+    else if (c.status === 'ready') { h = IDEAL + (RIM - IDEAL) * Math.min(1, c.t / L.tWindow); pouring = true; }
+    else if (c.status === 'spilled') h = RIM;
+    if (h > 0 && c.drink) {
+      const p = c.status === 'brewing' ? c.t / L.tFill : 1;
+      e.liq.setAttribute('y', BOT - h); e.liq.setAttribute('height', h);
+      e.liq.setAttribute('fill', CONFIG.drinks[c.drink].color); e.liq.setAttribute('opacity', Math.min(1, 0.25 + p));
+    } else e.liq.setAttribute('height', 0);
+    e.stream.setAttribute('visibility', pouring ? 'visible' : 'hidden');
+    if (pouring) e.stream.setAttribute('height', Math.max(4, (BOT - h) - 2));
+    e.ideal.setAttribute('visibility', pouring ? 'visible' : 'hidden');
+    e.foam.setAttribute('visibility', c.status === 'spilled' ? 'visible' : 'hidden');
+    // Botón redondo: texto grande cuando hay que actuar, dibujo de taza cuando espera o llena.
+    let sv = 'disabled', txt = '';
+    if (c.status === 'building') { sv = 'idle'; txt = 'HACER'; }
+    else if (c.status === 'brewing') { sv = 'brewing'; e.btn.style.setProperty('--p', Math.round(100 * c.t / L.tFill) + '%'); }
+    else if (c.status === 'ready') { sv = 'ready'; txt = '¡YA!'; }
+    else if (c.status === 'spilled') { sv = 'spilled'; txt = 'TIRAR'; }
+    if (e.btn.dataset.s !== sv) e.btn.dataset.s = sv;
+    if (e.t.textContent !== txt) e.t.textContent = txt;
+    e.mini.classList.toggle('off', c.status === 'empty' || c.status === 'spilled');
+    e.root.classList.toggle('sel', i === sel);
+  }
+  function render() {
+    if (!game) return;
+    const s = game.state, L = s.level;
+    const tl = $('#time'); tl.textContent = fmt(s.t_left); tl.parentElement.classList.toggle('low', s.t_left < 15000 && s.phase === 'playing');
+    $('#lvl').textContent = (levelIdx + 1) + '/' + NLEV;
+    $('#prog').textContent = s.served + '/' + L.required;
+    const sc = $('#score'), txt = String(carry + s.score);
+    if (sc.textContent !== txt) { sc.textContent = txt; sc.style.fontSize = txt.length >= 6 ? '16px' : ''; }
+    renderTickets(s);
+    for (let i = 0; i < s.cups.length; i++) renderStation(i, s);
+    const any = s.cups.some(fillable);
+    document.querySelectorAll('.jar').forEach(j => j.classList.toggle('off', !any));
+  }
+
+  // ---------- bucle ----------
+  function frame(now) {
+    const dt = Math.min(now - last, 50); last = now;
+    if (game.state.phase === 'playing' && !game.state.paused) { const ev = game.tick(dt); logTick(dt); handle(ev); }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- panel de depuración (?debug) ----------
+  if (params.has('debug')) {
+    const d = $('#dbg'); d.style.display = 'block';
+    d.innerHTML = '<label>nivel <input id="dbgLvl" value="' + (levelIdx + 1) + '"></label><label>tFill ms <input data-k="tFill"></label><label>tiempo s <input data-k="time"></label><button id="dbgApply">Reiniciar</button>';
+    d.addEventListener('input', e => { if (e.target.dataset.k) ovr[e.target.dataset.k] = e.target.value; });
+    $('#dbgApply').addEventListener('click', () => { dbgRun = { levelIdx: -1 }; startLevel(Math.max(0, Math.min(NLEV - 1, (+$('#dbgLvl').value || 1) - 1)), 'campaign'); });
+  }
+
+  if (params.has('level')) startLevel(startIdx, 'campaign');
+  else {
+    const first = !save.settings.seenHow && !debugSession && !readOnly;
+    startLevel(curRun().levelIdx, 'campaign', first ? 'how' : 'map');
+    if (first) setSetting('seenHow', true);
+  }
+  last = performance.now(); requestAnimationFrame(frame);
+  // Arranque en línea sin bloquear: si no hay servidor, no aparece nada nuevo.
+  if (net) {
+    net.week(RS).then(info => {
+      if (!info) return;
+      netSeen = true;
+      const slot = $('#netSlot'); if (slot) slot.innerHTML = netButton();
+    });
+    net.flush();
+    addEventListener('online', () => net.flush());
+  }
+  window.__game = () => game;
+  window.__flow = () => ({ levelIdx, carry, mode, screen });
+  window.__runs = () => save.log;
+  window.__save = () => save;
+})();
+</script>
+</body>
+</html>
