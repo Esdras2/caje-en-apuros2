@@ -20,3 +20,5 @@ despliegue-local/
 .env*
 !.env.example
 .vercel
+
+.vercel
